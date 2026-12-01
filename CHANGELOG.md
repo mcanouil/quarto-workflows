@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: The test and site renders set `QUARTO_SCHEMA_STRICT=1`, so a schema error found by quarto-lua-modules 2.15.0 or later fails the render instead of only being logged. (#62)
+
 ## 2.11.2 (2026-11-24)
 
 - fix: The Pages deploy now waits until its artefact shows up in the artefact list, so it no longer fails when that list lags behind the upload. (#61)
