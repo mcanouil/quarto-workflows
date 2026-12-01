@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.12.0 (2026-12-01)
+
 - feat: The test and site renders set `QUARTO_SCHEMA_STRICT=1`, so a schema error found by quarto-lua-modules 2.15.0 or later fails the render instead of only being logged. (#62)
 
 ## 2.11.2 (2026-11-24)
