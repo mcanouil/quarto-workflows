@@ -170,6 +170,7 @@ jobs:
         shell: bash
         env:
           SITE_PATH: ${{ inputs.path || 'docs' }}
+          QUARTO_SCHEMA_STRICT: "1"
         run: |
           SITE_PATH="${SITE_PATH%/}"
           quarto render "${SITE_PATH}"
