@@ -279,7 +279,6 @@ runs:
     # prefix, so each run starts from the most recent state rather than a fixed
     # snapshot.
     - name: Cache TinyTeX
-      id: tinytex-cache
       if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
       uses: actions/cache@v6
       with:
