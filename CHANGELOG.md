@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.12.1 (2026-12-01)
+
 - fix: A cached TinyTeX is now updated without asking when TinyTeX has published a newer release. Before, the install waited for an answer it never got, and the release or Pages job ran until its timeout. (#64)
 
 ## 2.12.0 (2026-12-01)
