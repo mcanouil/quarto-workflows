@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: A cached TinyTeX is now updated without asking when TinyTeX has published a newer release. Before, the install waited for an answer it never got, and the release or Pages job ran until its timeout. (#64)
+
 ## 2.12.0 (2026-12-01)
 
 - feat: The test and site renders set `QUARTO_SCHEMA_STRICT=1`, so a schema error found by quarto-lua-modules 2.15.0 or later fails the render instead of only being logged. (#62)

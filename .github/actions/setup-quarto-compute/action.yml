@@ -279,7 +279,6 @@ runs:
     # prefix, so each run starts from the most recent state rather than a fixed
     # snapshot.
     - name: Cache TinyTeX
-      id: tinytex-cache
       if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
       uses: actions/cache@v6
       with:
@@ -287,14 +286,18 @@ runs:
         key: tinytex-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: tinytex-${{ runner.os }}-
 
+    # The install runs on a restored TinyTeX too: it does nothing when that copy
+    # is the latest release, and updates it in place when TinyTeX has published
+    # a newer one. Quarto asks before it updates an installed tool and waits for
+    # an answer on stdin, which a runner never gives, so --no-prompt is required.
     - name: Install TinyTeX
-      if: ${{ steps.inspect.outputs.need-tinytex == 'true' && steps.tinytex-cache.outputs.cache-matched-key == '' }}
+      if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
       shell: bash
-      run: quarto install tinytex --update-path
+      run: quarto install tinytex --update-path --no-prompt
 
     # --update-path writes to the shell profile, which a later step does not
-    # read, and a restored TinyTeX never ran the installer at all. Both cases
-    # therefore land on PATH here.
+    # read, and the installer does not touch it at all for a restored TinyTeX
+    # that is already current. Both cases therefore land on PATH here.
     - name: Put TinyTeX on PATH
       if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
       shell: bash
