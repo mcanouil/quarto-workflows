@@ -618,6 +618,7 @@ jobs:
           PROJECT_DIR: ${{ steps.detect-project-dir.outputs.project_dir }}
           OUTPUT_DIRECTORY: ${{ steps.detect-project-dir.outputs.output_directory }}
           QUARTO_PROJECT_TYPE: ${{ steps.detect-project-dir.outputs.quarto_project_type }}
+          QUARTO_SCHEMA_STRICT: "1"
           REPO_TYPE: ${{ needs.bump-version.outputs.repo_type }}
           FORMATS: ${{ steps.compute.outputs.formats }}
           NEED_DECKTAPE: ${{ steps.check-decktape.outputs.need_decktape }}
