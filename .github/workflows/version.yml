@@ -38,7 +38,8 @@ jobs:
       # pull request rule of the default branch, so a missing App stops the run
       # here, before anything is written.
       - name: Get the token
-        uses: mcanouil/release-actions/token@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/token@v1 # zizmor: ignore[unpinned-uses]
         id: token
         with:
           app-id: ${{ vars.APP_ID }}
@@ -46,7 +47,8 @@ jobs:
           require-app: true
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        # zizmor: ignore[artipacked] the land step pushes the version with the credentials of this checkout.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The whole history and every tag, since the version to cut is derived
           # from the latest one.
@@ -55,7 +57,8 @@ jobs:
 
       - name: Bump the version
         id: bump
-        uses: mcanouil/release-actions/bump@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/bump@v1 # zizmor: ignore[unpinned-uses]
         with:
           bump: ${{ inputs.version }}
           version-source: tag
@@ -81,7 +84,8 @@ jobs:
       # running again on a tree it has checked.
       - name: Push the version
         id: push
-        uses: mcanouil/release-actions/land@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/land@v1 # zizmor: ignore[unpinned-uses]
         with:
           mode: push
           files: ${{ steps.bump.outputs.files }}
@@ -90,7 +94,8 @@ jobs:
 
       - name: Compose the release body
         id: notes
-        uses: mcanouil/release-actions/notes@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/notes@v1 # zizmor: ignore[unpinned-uses]
         with:
           notes-file: ${{ steps.bump.outputs.notes-file }}
           version: ${{ steps.bump.outputs.version }}
@@ -108,7 +113,8 @@ jobs:
       # through the API, which makes lightweight tags only. Only the exact
       # version carries a release; the rolling tags stay bare and movable.
       - name: Create the release
-        uses: mcanouil/release-actions/release@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/release@v1 # zizmor: ignore[unpinned-uses]
         with:
           version: ${{ steps.bump.outputs.version }}
           tag-prefix: v
