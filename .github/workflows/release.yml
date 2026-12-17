@@ -57,6 +57,10 @@ on:
 # release write. A called workflow cannot exceed what the calling job granted,
 # so these narrow the caller's block rather than widen it.
 
+# Least privilege by default: every job below states the permissions it needs.
+permissions:
+  contents: read
+
 # A release bumps a version, pushes a branch, and creates a tag, so two of them
 # at once would race over all three. Queue rather than cancel: a cancelled
 # release leaves the bump branch and its pull request behind.
@@ -108,7 +112,8 @@ jobs:
       # leaves the version bump pull request without the checks its auto-merge
       # waits for, so a repository with a GitHub App pushes as the App instead.
       - name: Get the token
-        uses: mcanouil/release-actions/token@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/token@v1 # zizmor: ignore[unpinned-uses]
         id: token
         with:
           app-id: ${{ env.APP_ID }}
@@ -116,7 +121,8 @@ jobs:
           token: ${{ secrets.GH_TOKEN }}
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        # zizmor: ignore[artipacked] the land step pushes the version bump with the credentials of this checkout.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.token.outputs.token }}
 
@@ -248,7 +254,8 @@ jobs:
 
       - name: Bump the version
         id: bump
-        uses: mcanouil/release-actions/bump@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/bump@v1 # zizmor: ignore[unpinned-uses]
         with:
           bump: ${{ steps.targets.outputs.bump }}
           token: ${{ steps.token.outputs.token }}
@@ -294,7 +301,7 @@ jobs:
           cp "${NOTES_FILE}" "${RUNNER_TEMP}/release-notes/release-notes.md"
 
       - name: Upload the release notes
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-notes
           path: ${{ runner.temp }}/release-notes/release-notes.md
@@ -308,7 +315,8 @@ jobs:
       # checks would point at the previous version's manifest.
       - name: Land the version bump
         id: land
-        uses: mcanouil/release-actions/land@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/land@v1 # zizmor: ignore[unpinned-uses]
         with:
           mode: pull-request
           version: ${{ steps.bump.outputs.version }}
@@ -395,8 +403,9 @@ jobs:
       # The default token is enough to read the repository, and this job never
       # writes, so no App token is resolved here at all.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: ${{ needs.bump-version.outputs.merge_sha }}
 
       # Everything below this point runs code the released project controls:
@@ -425,7 +434,7 @@ jobs:
       # script from them. The name is dot-prefixed so that Quarto leaves it out
       # of the render.
       - name: Checkout the workflow source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -441,13 +450,14 @@ jobs:
       # than its extensions ask for.
       - name: Resolve the Quarto version
         id: quarto-version
-        uses: ./.quarto-workflows/.github/actions/resolve-quarto-version
+        # Read from the checkout of the caller's pinned workflow commit, not from this repository.
+        uses: ./.quarto-workflows/.github/actions/resolve-quarto-version # zizmor: ignore[self-repository]
         with:
           quarto: ${{ env.QUARTOVERSION }}
           path: .
 
       - name: Set up Quarto
-        uses: quarto-dev/quarto-actions/setup@v2
+        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2
         with:
           version: ${{ steps.quarto-version.outputs.version }}
           tinytex: false
@@ -527,7 +537,8 @@ jobs:
       # turn slides into PDF whatever the engines and formats turn out to be.
       - name: Set up compute environment
         id: compute
-        uses: ./.quarto-workflows/.github/actions/setup-quarto-compute
+        # Read from the checkout of the caller's pinned workflow commit, not from this repository.
+        uses: ./.quarto-workflows/.github/actions/setup-quarto-compute # zizmor: ignore[self-repository]
         with:
           path: ${{ steps.detect-project-dir.outputs.project_dir }}
           chromium: "true"
@@ -560,7 +571,7 @@ jobs:
 
       - name: Set up Node.js
         if: ${{ steps.check-decktape.outputs.need_decktape == 'true' }}
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
 
       - name: Exclude CHANGELOG.md from render
         env:
@@ -721,18 +732,18 @@ jobs:
       # and publish-pages deploys it.
       - name: Configure GitHub Pages
         if: ${{ env.HAS_DOCS != 'true' }}
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
       - name: Upload pages artifact
         id: upload-artifact
         if: ${{ env.HAS_DOCS != 'true' }}
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           name: github-pages-${{ github.run_attempt }}
           path: "${{ steps.detect-project-dir.outputs.output_directory }}"
 
       - name: Upload release assets
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-assets
           path: |
@@ -761,7 +772,7 @@ jobs:
 
       - name: Upload the template thumbnail
         if: ${{ steps.stage-thumbnail.outputs.has_thumbnail == 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: template-thumbnail
           path: .template-thumbnail/template.png
@@ -811,7 +822,8 @@ jobs:
 
     steps:
       - name: Get the token
-        uses: mcanouil/release-actions/token@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/token@v1 # zizmor: ignore[unpinned-uses]
         id: token
         with:
           app-id: ${{ env.APP_ID }}
@@ -822,13 +834,14 @@ jobs:
       # pull request from a branch, and the thumbnail merges into whatever the
       # branch holds by now, the version bump included.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        # zizmor: ignore[artipacked] the land step pushes the thumbnail branch with the credentials of this checkout.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.token.outputs.token }}
           ref: ${{ github.ref_name }}
 
       - name: Download the template thumbnail
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: template-thumbnail
           path: .github
@@ -836,7 +849,8 @@ jobs:
       # Not waited on: nothing after this job needs the merge. A thumbnail
       # identical to the committed one lands nothing.
       - name: Open the thumbnail pull request
-        uses: mcanouil/release-actions/land@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/land@v1 # zizmor: ignore[unpinned-uses]
         with:
           mode: pull-request
           files: .github/template.png
@@ -871,7 +885,7 @@ jobs:
 
     steps:
       - name: Checkout the workflow source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -881,13 +895,14 @@ jobs:
           persist-credentials: false
 
       - name: Wait for the Pages artefact
-        uses: ./.quarto-workflows/.github/actions/wait-pages-artifact
+        # Read from the checkout of the caller's pinned workflow commit, not from this repository.
+        uses: ./.quarto-workflows/.github/actions/wait-pages-artifact # zizmor: ignore[self-repository]
         with:
           name: ${{ needs.deploy.outputs.pages_artifact }}
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         with:
           artifact_name: ${{ needs.deploy.outputs.pages_artifact }}
 
@@ -921,7 +936,8 @@ jobs:
 
     steps:
       - name: Get the token
-        uses: mcanouil/release-actions/token@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/token@v1 # zizmor: ignore[unpinned-uses]
         id: token
         with:
           app-id: ${{ env.APP_ID }}
@@ -931,15 +947,16 @@ jobs:
       # The same commit the deploy job rendered, and what the tag below points
       # at, so the render, the tag, and the release all describe one commit.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           token: ${{ steps.token.outputs.token }}
           ref: ${{ needs.bump-version.outputs.merge_sha }}
 
       # The install header of the release body, read from the commit the caller
       # pinned. After the checkout above, which would clear it.
       - name: Checkout the workflow assets
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -950,13 +967,13 @@ jobs:
 
       - name: Download release assets
         id: download-release-assets-artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-assets
           path: release_assets
 
       - name: Download the release notes
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-notes
           path: .release-notes
@@ -983,7 +1000,8 @@ jobs:
 
       - name: Compose the release body
         id: notes
-        uses: mcanouil/release-actions/notes@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/notes@v1 # zizmor: ignore[unpinned-uses]
         with:
           notes-file: .release-notes/release-notes.md
           version: ${{ needs.bump-version.outputs.version }}
@@ -995,7 +1013,8 @@ jobs:
 
       - name: Create the release
         id: release
-        uses: mcanouil/release-actions/release@v1
+        # The sibling repositories of this project follow each other by major tag.
+        uses: mcanouil/release-actions/release@v1 # zizmor: ignore[unpinned-uses]
         with:
           version: ${{ needs.bump-version.outputs.version }}
           body-file: ${{ steps.notes.outputs.body-file }}
@@ -1056,7 +1075,8 @@ jobs:
     # Relative, so the Pages workflow comes from the same commit as this file
     # rather than from a branch. `uses` accepts no expressions, so this is the
     # only form that follows whatever ref the caller pinned.
-    uses: ./.github/workflows/pages.yml
+    # The note above explains why this reusable workflow is called by path.
+    uses: ./.github/workflows/pages.yml # zizmor: ignore[self-repository]
     with:
       ref: ${{ needs.bump-version.outputs.version }}
       quarto: ${{ inputs.quarto }}

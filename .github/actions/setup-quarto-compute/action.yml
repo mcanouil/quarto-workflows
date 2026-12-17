@@ -280,7 +280,7 @@ runs:
     # snapshot.
     - name: Cache TinyTeX
       if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.TinyTeX
         key: tinytex-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -312,7 +312,7 @@ runs:
 
     - name: Set up R
       if: ${{ steps.inspect.outputs.need-r == 'true' }}
-      uses: r-lib/actions/setup-r@v2
+      uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
       with:
         # Binary packages from the public RStudio Package Manager, so neither
         # install path below compiles from source.
@@ -320,13 +320,13 @@ runs:
 
     - name: Install renv
       if: ${{ steps.inspect.outputs.need-r == 'true' && steps.locate.outputs.renv-dir != '' }}
-      uses: r-lib/actions/setup-renv@v2
+      uses: r-lib/actions/setup-renv@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
       with:
         working-directory: ${{ steps.locate.outputs.renv-dir }}
 
     - name: Install R dependencies
       if: ${{ steps.inspect.outputs.need-r == 'true' && steps.locate.outputs.renv-dir == '' }}
-      uses: r-lib/actions/setup-r-dependencies@v2
+      uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
       with:
         packages: any::knitr, any::rmarkdown
 
@@ -337,7 +337,7 @@ runs:
     # they sit.
     - name: Install uv
       if: ${{ steps.inspect.outputs.need-python == 'true' }}
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
       with:
         enable-cache: true
         activate-environment: true
@@ -359,11 +359,11 @@ runs:
 
     - name: Set up Julia
       if: ${{ steps.inspect.outputs.need-julia == 'true' }}
-      uses: julia-actions/setup-julia@v3
+      uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3
 
     - name: Cache Julia packages
       if: ${{ steps.inspect.outputs.need-julia == 'true' }}
-      uses: julia-actions/cache@v3
+      uses: julia-actions/cache@9353db09a0f2bbbdec6f41791918c75d37391b36 # v3
 
     - name: Install Julia dependencies
       if: ${{ steps.inspect.outputs.need-julia == 'true' }}
