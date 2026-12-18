@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.13.0 (2026-12-18)
+
 - feat: The release bumps the version in `.claude-plugin/plugin.json` when an extension repository has one, and the release render skips a `skills/` folder.
 
 ## 2.12.1 (2026-12-01)
