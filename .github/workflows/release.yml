@@ -219,6 +219,9 @@ jobs:
             for file in ${INSTALL_FILES}; do
               printf -- "- file: %s\n  pattern: '%s@{version}'\n  required: false\n" "${file}" "${GITHUB_REPOSITORY}" >> "${TARGETS_FILE}"
             done
+            # A repository that is also a Claude Code plugin keeps its version in
+            # the manifest, and a cached plugin refreshes only when it moves.
+            printf -- "- file: .claude-plugin/plugin.json\n  pattern: '^  \"version\": \"{version}\",\$'\n  required: false\n" >> "${TARGETS_FILE}"
           else
             ECOSYSTEMS="citation"
             BUMP="calver"
@@ -501,6 +504,11 @@ jobs:
           EXCLUDES=()
           if [ "${HAS_DOCS}" = "true" ]; then
             EXCLUDES+=("docs/")
+          fi
+          # Skills ship page templates, such as an index.qmd with placeholders,
+          # that are not pages of this project.
+          if [ -d "${PROJECT_DIR}/skills" ]; then
+            EXCLUDES+=("skills/")
           fi
           for dir in test tests; do
             if [ -d "${PROJECT_DIR}/${dir}" ] && find "${PROJECT_DIR}/${dir}" -name _quarto.yml -print -quit | grep -q .; then

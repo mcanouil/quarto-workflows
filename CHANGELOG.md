@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: The release bumps the version in `.claude-plugin/plugin.json` when an extension repository has one, and the release render skips a `skills/` folder.
+
 ## 2.12.1 (2026-12-01)
 
 - fix: A cached TinyTeX is now updated without asking when TinyTeX has published a newer release. Before, the install waited for an answer it never got, and the release or Pages job ran until its timeout. (#64)
