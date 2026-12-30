@@ -1,5 +1,0 @@
----
-title: "File name with a double quote"
----
-
-The release workflow writes this name into the render list of `_quarto.yml`.

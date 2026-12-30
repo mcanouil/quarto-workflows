@@ -616,12 +616,10 @@ jobs:
             if [ "${PROJECT_DIR}" = "." ]; then
               SLIDES_SCRIPT=".quarto-workflows/.github/workflows/assets/slides-to-pdf.sh"
               export SLIDES_SCRIPT
-              if grep -q "null" <<<"$(yq eval '.project.post-render' _quarto.yml)"; then
+              if [ "$(yq eval '.project.post-render == null' _quarto.yml)" = "true" ]; then
                 yq eval '.project.post-render = [strenv(SLIDES_SCRIPT)]' -i _quarto.yml
-              else
-                if ! grep -q "${SLIDES_SCRIPT}" <<<"$(yq eval '.project.post-render[] | select(. == strenv(SLIDES_SCRIPT))' _quarto.yml)"; then
-                  yq eval '.project.post-render += [strenv(SLIDES_SCRIPT)]' -i _quarto.yml
-                fi
+              elif ! yq eval -e '.project.post-render[] | select(. == strenv(SLIDES_SCRIPT))' _quarto.yml >/dev/null 2>&1; then
+                yq eval '.project.post-render += [strenv(SLIDES_SCRIPT)]' -i _quarto.yml
               fi
             fi
           fi
@@ -820,8 +818,9 @@ jobs:
         shell: bash
         run: |
           IMAGE="${THUMBNAIL_DIR}/template.png"
-          if [ "$(find "${THUMBNAIL_DIR}" -mindepth 1)" != "${IMAGE}" ] || [ ! -f "${IMAGE}" ] || [ -L "${IMAGE}" ]; then
-            echo "::error::The thumbnail artefact must hold one regular file named template.png."
+          if [ "$(find "${THUMBNAIL_DIR}" -mindepth 1)" != "${IMAGE}" ] || [ ! -f "${IMAGE}" ] || [ -L "${IMAGE}" ] ||
+            [ "$(head -c 8 "${IMAGE}" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ]; then
+            echo "::error::The thumbnail artefact must hold one PNG file named template.png."
             exit 1
           fi
           install -m 644 "${IMAGE}" .github/template.png

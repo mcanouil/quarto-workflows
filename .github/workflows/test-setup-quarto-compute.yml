@@ -18,6 +18,7 @@ on:
       - ".github/workflows/test-setup-quarto-compute.yml"
       - ".github/workflows/assets/slides-to-pdf.sh"
       - "tests/**"
+      - "!tests/exclude-changelog/**"
   workflow_dispatch:
   schedule:
     - cron: "30 4 1 * *"
@@ -123,7 +124,7 @@ jobs:
             expect-julia: "false"
             expect-tinytex: "false"
             expect-formats: docx gfm html revealjs typst
-            expect-inputs: a"b.qmd index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
+            expect-inputs: index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
             verify: quarto --version
             render: "true"
           # A runner with step debug logging on exports RUNNER_DEBUG=1, which
@@ -138,7 +139,7 @@ jobs:
             expect-julia: "false"
             expect-tinytex: "false"
             expect-formats: docx gfm html revealjs typst
-            expect-inputs: a"b.qmd index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
+            expect-inputs: index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
             verify: quarto --version
             render: "false"
 

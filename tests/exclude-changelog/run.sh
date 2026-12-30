@@ -17,11 +17,14 @@ trap 'rm -rf "${WORK}"' EXIT
 
 FAILURES=0
 
-# Makes a fresh copy of the fixture, with a CHANGELOG.md, in PROJECT.
+# Makes a fresh copy of the fixture in PROJECT, with a CHANGELOG.md and a file
+# name that holds a quote. Windows cannot check out such a name, so the test
+# creates it here.
 new_project() {
   PROJECT="${WORK}/$1"
   cp -R "${HERE}/../formats" "${PROJECT}"
   echo "# Changelog" >"${PROJECT}/CHANGELOG.md"
+  printf -- '---\ntitle: "Quoted name"\n---\n' >"${PROJECT}/a\"b.qmd"
 }
 
 inputs() {
@@ -53,6 +56,10 @@ new_project render-list
 yq eval -i '.project.render = ["*.qmd"]' "${PROJECT}/_quarto.yml"
 check "render list" '["*.qmd","!CHANGELOG.md"]' "$(inputs)"
 check "render list, second run" '["*.qmd","!CHANGELOG.md"]' "$(inputs)"
+
+new_project null-in-name
+yq eval -i '.project.render = ["null.qmd"]' "${PROJECT}/_quarto.yml"
+check "render list with null in a name" '["null.qmd","!CHANGELOG.md"]' "$(inputs)"
 
 new_project no-inputs
 check "no inputs" 'null' ""

@@ -20,31 +20,31 @@ if [ ! -f "${QUARTO_YML}" ]; then
   exit 0
 fi
 
-if grep -q "null" <<<"$(yq eval '.project.render' "${QUARTO_YML}")"; then
+if [ "$(yq eval '.project.render == null' "${QUARTO_YML}")" = "true" ]; then
   # No render targets: rebuild the default input set minus CHANGELOG.md.
   # An exclusion-only list would render nothing, so we list includes explicitly.
-  mapfile -t INPUTS < <(printf '%s\n' "${INPUT_FILES}" | sed '/^$/d')
   ROOT=$(cd "${PROJECT_DIR}" && pwd)
-  RENDER=()
-  for f in "${INPUTS[@]}"; do
-    rel=${f#"${ROOT}/"}
-    if [ "${rel}" = "CHANGELOG.md" ]; then
-      continue
-    fi
-    RENDER+=("${rel}")
-  done
+  LIST=$(
+    while IFS= read -r f; do
+      rel=${f#"${ROOT}/"}
+      if [ -n "${rel}" ] && [ "${rel}" != "CHANGELOG.md" ]; then
+        printf '%s\n' "${rel}"
+      fi
+    done <<<"${INPUT_FILES}"
+  )
   # Only write render targets when inputs were detected; an empty list
   # would render nothing, so leave _quarto.yml untouched in that case.
-  if [ "${#RENDER[@]}" -gt 0 ]; then
+  if [ -n "${LIST}" ]; then
     # The names go through the environment, because a file name can hold quotes.
-    LIST="$(printf '%s\n' "${RENDER[@]}")" yq eval -i '.project.render = (strenv(LIST) | split("\n"))' "${QUARTO_YML}"
+    LIST="${LIST}" yq eval -i '.project.render = (strenv(LIST) | split("\n"))' "${QUARTO_YML}"
   else
     echo "No inputs were detected; leaving render targets unchanged."
   fi
 else
   # Render targets already defined: append the exclusion if not present.
-  if ! grep -q "!CHANGELOG.md" <<<"$(yq eval '.project.render[] | select(. == "!CHANGELOG.md")' "${QUARTO_YML}")"; then
-    yq eval '.project.render += ["!CHANGELOG.md"]' -i "${QUARTO_YML}"
+  export EXCLUDE="!CHANGELOG.md"
+  if ! yq eval -e '.project.render[] | select(. == strenv(EXCLUDE))' "${QUARTO_YML}" >/dev/null 2>&1; then
+    yq eval -i '.project.render += [strenv(EXCLUDE)]' "${QUARTO_YML}"
   fi
 fi
 
