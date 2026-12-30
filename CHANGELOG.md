@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.14.0 (2026-12-30)
+
 - fix: The release render now handles a file name with a quote, and only a PNG file is committed as the template thumbnail. (#68)
 - fix: The release and extension update workflows ask for a GitHub App token with only the `contents` and `pull-requests` permissions they need, and no checkout keeps a token in `.git/config`. (#74)
 - docs: The README examples now pass `APP_KEY` and `GH_TOKEN` by name instead of using `secrets: inherit`. (#73)
