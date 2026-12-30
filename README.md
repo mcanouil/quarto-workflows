@@ -133,7 +133,7 @@ Each job that writes resolves its own token through the [`token`](https://github
 | `GH_TOKEN` secret                                    | The personal access token supplied | The token's owner     |
 | Neither                                              | The default `GITHUB_TOKEN`         | `github-actions[bot]` |
 
-The calling job passes `APP_KEY` and `GH_TOKEN` by name under `secrets:`, so the workflow receives only the secrets it declares.
+The calling job passes `APP_KEY` and `GH_TOKEN` by name under `secrets:`.
 Both secrets are optional, so you can drop the line for one you don't use.
 `secrets: inherit` still works, but it hands the workflow every secret the caller can read.
 An App id supplied without `APP_KEY` emits a warning and falls back rather than failing, so a repository that inherits the `APP_ID` variable without the matching secret still releases.
