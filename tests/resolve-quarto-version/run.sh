@@ -160,6 +160,7 @@ check_summary "broken semver check: summary names the cause" 'semver check could
 check_summary "broken semver check: pre-release note names the cause" 'not looked up, because the semver check could not run' "${SCRATCH}/broken.md"
 check_absent "broken semver check: summary does not claim release satisfies" 'release satisfies every range' "${SCRATCH}/broken.md"
 check_absent "broken semver check: summary does not blame the extension" 'Neither release|No single Quarto' "${SCRATCH}/broken.md"
+check_absent "broken semver check: summary does not name npx" 'npx' "${SCRATCH}/broken.md"
 check_summary "broken semver check: warning names the cause" 'semver check could not run' "${SCRATCH}/broken.err"
 
 if [ "${FAILURES}" -ne 0 ]; then

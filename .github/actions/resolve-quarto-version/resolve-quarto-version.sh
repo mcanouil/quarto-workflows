@@ -137,7 +137,7 @@ trap 'rm -rf "${SEMVER_DIR}"' EXIT
 if ! { npm install --ignore-scripts --no-audit --no-fund --prefix "${SEMVER_DIR}" semver@7.8.6 >/dev/null 2>&1 &&
   check_range 0.0.0 ">=0.0.0"; }; then
   fallback "the semver check could not run" \
-    "The semver check could not run (\`npx\` failed to run \`semver\`), so the ranges were not compared and release is used."
+    "The semver check could not run (\`semver\` could not be installed or run), so the ranges were not compared and release is used."
 fi
 
 PRERELEASE_NOTE="not looked up, because the release satisfies every range"

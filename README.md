@@ -221,7 +221,7 @@ A caller triggered by `pull_request` therefore has to list `ready_for_review` am
 Key features include:
 
 - **Released source by default**: The latest version tag is resolved and rendered, unless `ref` or `use-main-as-release` says otherwise. Pull requests always render their own head.
-- **Shallow clone**: The whole history is fetched only when the latest version tag is resolved; every other run takes a shallow clone.
+- **Shallow clone**: Every run clones one commit. The latest version tag is read from the GitHub API, so the history is not fetched.
 - **Drafts skipped**: A draft pull request skips the render, and marking it ready for review runs it.
 - **Extension mirror**: `<path>/_scripts/sync-extension.sh` is run when present, so a shortcode contributed by the repository's own extension is on disk before Quarto builds its extension registry.
   The hook runs before Quarto is installed, so it must not call `quarto`.
