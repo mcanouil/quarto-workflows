@@ -50,9 +50,10 @@ jobs:
         # zizmor: ignore[artipacked] the land step pushes the version with the credentials of this checkout.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # The whole history and every tag, since the version to cut is derived
-          # from the latest one.
-          fetch-depth: 0
+          # Every tag, since the version to cut is derived from the latest one.
+          # The history is not necessary.
+          fetch-depth: 1
+          fetch-tags: true
           token: ${{ steps.token.outputs.token }}
 
       - name: Bump the version

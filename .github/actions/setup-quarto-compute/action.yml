@@ -273,17 +273,22 @@ runs:
 
         echo "Google Chrome is working properly."
 
-    # TinyTeX grows as tlmgr pulls what a render turns out to need, and the
-    # cache is written at the end of the job, so the packages a render added are
-    # carried into the next one. The key is unique per run and restored by
-    # prefix, so each run starts from the most recent state rather than a fixed
-    # snapshot.
+    - name: Get the month for the TinyTeX cache
+      id: tinytex-month
+      if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
+      shell: bash
+      run: echo "month=$(date -u +%Y-%m)" >> "${GITHUB_OUTPUT}"
+
+    # One cache entry for each month, to limit the cache storage. The first run
+    # of a month saves TinyTeX, with the packages that its render added. Later
+    # runs of the month download again only the packages that the first run did
+    # not have.
     - name: Cache TinyTeX
       if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.TinyTeX
-        key: tinytex-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: tinytex-${{ runner.os }}-${{ steps.tinytex-month.outputs.month }}
         restore-keys: tinytex-${{ runner.os }}-
 
     # The install runs on a restored TinyTeX too: it does nothing when that copy

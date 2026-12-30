@@ -73,35 +73,37 @@ jobs:
     # when a pull request leaves draft.
     if: ${{ github.event.pull_request.draft != true }}
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          # The whole history only when the latest version tag is resolved below.
-          # Every other run renders the ref it was given, so it takes the shallow
-          # clone: a site whose history is large would otherwise pay for all of
-          # it on every deploy.
-          # The shallow case comes first because 0 is falsy in an expression, so
-          # `cond && 0 || 1` would always yield 1.
-          fetch-depth: ${{ (inputs.ref != '' || inputs.use-main-as-release || github.event_name == 'pull_request') && 1 || 0 }}
-          ref: ${{ inputs.ref }}
+    outputs:
+      pages_artifact: github-pages-${{ github.run_attempt }}
 
+    steps:
       # A pull request renders its own head, so a broken page is caught before
       # it lands. Everything else renders the released source, so the published
-      # site describes the version users can actually install.
+      # site describes the version users can actually install. The tags come
+      # from the API, so that the checkout does not need the history.
       - name: Resolve the ref to render
         id: resolve-ref
         if: ${{ inputs.ref == '' && !inputs.use-main-as-release && github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          LATEST_TAG=$(git tag -l --sort=-v:refname '[0-9]*' | head -n 1)
+          TAGS=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/" \
+            --jq '.[].ref | ltrimstr("refs/tags/") | select(test("^[0-9]"))')
+          LATEST_TAG=$(sort -V <<<"${TAGS}" | tail -n 1)
           if [ -z "${LATEST_TAG}" ]; then
             echo "::warning::No version tags found; rendering the triggering ref instead."
             exit 0
           fi
           echo "Latest tag: ${LATEST_TAG}"
-          git checkout "${LATEST_TAG}"
+          # The full ref name, so that a branch with the same name does not win.
+          echo "tag=refs/tags/${LATEST_TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || steps.resolve-ref.outputs.tag }}
 
       # The compute action lives beside this workflow, so it is read from the
       # commit the caller pinned rather than from a branch that moves under it.
@@ -179,13 +181,12 @@ jobs:
           quarto render "${SITE_PATH}"
           echo "site=${SITE_PATH}/_site" >> "${GITHUB_OUTPUT}"
 
-      - name: Upload site artifact
+      - name: Upload Pages artifact
         if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
-          name: site
+          name: github-pages-${{ github.run_attempt }}
           path: ${{ steps.render.outputs.site }}
-          retention-days: 1
 
   deploy:
     name: Deploy to GitHub Pages
@@ -204,27 +205,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     env:
-      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+      # From the build job, so that a new run of only this job finds the artefact.
+      PAGES_ARTIFACT: ${{ needs.build.outputs.pages_artifact }}
 
     steps:
-      - name: Download site artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: site
-          path: _site
-
-      - name: Prepare site for deployment
-        run: touch _site/.nojekyll
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
-        with:
-          name: ${{ env.PAGES_ARTIFACT }}
-          path: "./_site"
-
       - name: Checkout the workflow source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -240,6 +224,9 @@ jobs:
         uses: ./.quarto-workflows/.github/actions/wait-pages-artifact # zizmor: ignore[self-repository]
         with:
           name: ${{ env.PAGES_ARTIFACT }}
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
       - name: Deploy to GitHub Pages
         id: deployment

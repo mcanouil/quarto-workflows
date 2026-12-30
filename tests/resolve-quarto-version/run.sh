@@ -147,8 +147,8 @@ check_summary "fetch failure summary heading" '^### Quarto version$' "${SCRATCH}
 
 BROKEN_BIN="${SCRATCH}/broken-bin"
 mkdir -p "${BROKEN_BIN}"
-printf '#!/bin/sh\nexit 127\n' >"${BROKEN_BIN}/npx"
-chmod +x "${BROKEN_BIN}/npx"
+printf '#!/bin/sh\nexit 127\n' >"${BROKEN_BIN}/npm"
+chmod +x "${BROKEN_BIN}/npm"
 BROKEN=$(PATH="${BROKEN_BIN}:${PATH}" RESOLVE_SUMMARY_FILE="${SCRATCH}/broken.md" "${SCRIPT}" auto "${HERE}/needs-prerelease/docs" 2>"${SCRATCH}/broken.err")
 if [ "${BROKEN}" = "release" ]; then
   echo "PASS broken semver check falls back to release"

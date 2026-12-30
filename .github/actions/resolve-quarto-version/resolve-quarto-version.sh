@@ -116,7 +116,7 @@ PRERELEASE_NOTE="not looked up, because the semver check could not run"
 
 # Succeeds when the version meets the range, and an empty range always does.
 check_range() {
-  [ -z "${2}" ] || npx --yes semver@7.8.6 -r "${2}" "${1}" >/dev/null 2>&1
+  [ -z "${2}" ] || "${SEMVER_DIR}/node_modules/.bin/semver" -r "${2}" "${1}" >/dev/null 2>&1
 }
 
 # Prints what the first range marked no in the given cells requires, or nothing.
@@ -131,7 +131,11 @@ first_failure() {
   done
 }
 
-if [ "${#RANGES[@]}" -gt 0 ] && ! check_range 0.0.0 ">=0.0.0"; then
+# Installed once, because `npx` starts a new process for each comparison.
+SEMVER_DIR=$(mktemp -d)
+trap 'rm -rf "${SEMVER_DIR}"' EXIT
+if ! { npm install --ignore-scripts --no-audit --no-fund --prefix "${SEMVER_DIR}" semver@7.8.6 >/dev/null 2>&1 &&
+  check_range 0.0.0 ">=0.0.0"; }; then
   fallback "the semver check could not run" \
     "The semver check could not run (\`npx\` failed to run \`semver\`), so the ranges were not compared and release is used."
 fi
