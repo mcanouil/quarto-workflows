@@ -3,6 +3,8 @@
 ## Unreleased
 
 - fix: The release render now handles a file name with a quote, and only a PNG file is committed as the template thumbnail. (#68)
+- perf: The Pages workflow no longer clones the whole history, and uploads the site once. (#70)
+- perf: The TinyTeX cache is saved once a month, not at each run, and the `auto` Quarto version installs `semver` once. (#70)
 - build: The release installs `decktape` at a locked version, not the latest one at the time of the run. (#69)
 
 ## 2.13.0 (2026-12-18)
