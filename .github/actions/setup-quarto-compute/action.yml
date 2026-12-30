@@ -306,7 +306,7 @@ runs:
     - name: Put TinyTeX on PATH
       if: ${{ steps.inspect.outputs.need-tinytex == 'true' }}
       shell: bash
-      run: |
+      run: | # zizmor: ignore[github-env] The path comes from a glob under ${HOME}/.TinyTeX/bin.
         TINYTEX_BIN=$(echo "${HOME}"/.TinyTeX/bin/*)
         if [ ! -d "${TINYTEX_BIN}" ]; then
           echo "::error::TinyTeX has no bin directory at ${TINYTEX_BIN}"
