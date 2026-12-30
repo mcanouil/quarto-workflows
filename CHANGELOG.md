@@ -3,6 +3,7 @@
 ## Unreleased
 
 - fix: The release render now handles a file name with a quote, and only a PNG file is committed as the template thumbnail. (#68)
+- fix: The release and extension update workflows ask for a GitHub App token with only the `contents` and `pull-requests` permissions they need, and no checkout keeps a token in `.git/config`. (#74)
 - docs: The README examples now pass `APP_KEY` and `GH_TOKEN` by name instead of using `secrets: inherit`. (#73)
 - perf: The Pages workflow no longer clones the whole history, and uploads the site once. (#70)
 - perf: The TinyTeX cache is saved once a month, not at each run, and the `auto` Quarto version installs `semver` once. (#70)

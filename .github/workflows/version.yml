@@ -45,16 +45,16 @@ jobs:
           app-id: ${{ vars.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           require-app: true
+          permission-contents: write
 
       - name: Checkout repository
-        # zizmor: ignore[artipacked] the land step pushes the version with the credentials of this checkout.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Every tag, since the version to cut is derived from the latest one.
           # The history is not necessary.
           fetch-depth: 1
           fetch-tags: true
-          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
 
       - name: Bump the version
         id: bump
@@ -92,6 +92,7 @@ jobs:
           files: ${{ steps.bump.outputs.files }}
           version: ${{ steps.bump.outputs.version }}
           tag-prefix: v
+          token: ${{ steps.token.outputs.token }}
 
       - name: Compose the release body
         id: notes
