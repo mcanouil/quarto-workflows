@@ -26,6 +26,11 @@ done
 
 SLIDES_FILES=$(echo "${SLIDES_FILES}" | xargs)
 
+if [ -n "${SLIDES_FILES}" ] && ! command -v decktape >/dev/null 2>&1; then
+  echo "Error: decktape is not on PATH, so the slides cannot be converted. Install it and run the render again." >&2
+  exit 1
+fi
+
 if [ "${CI:-}" = "true" ] && [ -n "${SLIDES_FILES}" ]; then
   mkdir -p release_assets
 fi
@@ -38,9 +43,9 @@ for SLIDES_PATH in ${SLIDES_FILES}; do
   PDF_AUTHOR=$(grep -o '<meta name="author" content="[^"]*"' "${SLIDES_PATH}" | sed 's/<meta name="author" content="\(.*\)"/\1/' || true)
   PDF_TITLE=$(grep -o '<title>.*</title>' "${SLIDES_PATH}" | sed 's/<title>\(.*\)<\/title>/\1/' || true)
 
-  sed "s/el.parentElement.parentElement.parentElement;/el.parentElement.parentElement.parentElement.parentElement;/g;" "${SLIDES_PATH}" > "${SLIDES_PATH}.decktape.html"
+  sed "s/el.parentElement.parentElement.parentElement;/el.parentElement.parentElement.parentElement.parentElement;/g;" "${SLIDES_PATH}" >"${SLIDES_PATH}.decktape.html"
 
-  npx -y decktape reveal \
+  decktape reveal \
     --load-pause 2000 \
     --chrome-arg="--no-sandbox" \
     --chrome-arg="--disable-setuid-sandbox" \
@@ -55,7 +60,7 @@ for SLIDES_PATH in ${SLIDES_FILES}; do
   rm -f index.pdf
   mv -f index_1_1280x640.png "${SLIDES_PATH%.html}.png"
 
-  npx -y decktape reveal \
+  decktape reveal \
     --chrome-arg="--no-sandbox" \
     --chrome-arg="--disable-setuid-sandbox" \
     --size "1920x1080" \

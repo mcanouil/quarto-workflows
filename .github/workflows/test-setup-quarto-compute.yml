@@ -16,6 +16,7 @@ on:
     paths:
       - ".github/actions/setup-quarto-compute/**"
       - ".github/workflows/test-setup-quarto-compute.yml"
+      - ".github/workflows/assets/decktape/**"
       - ".github/workflows/assets/slides-to-pdf.sh"
       - "tests/**"
       - "!tests/exclude-changelog/**"
@@ -252,13 +253,14 @@ jobs:
 
       - name: Install decktape
         shell: bash
-        run: npm install -g decktape
+        run: npm ci --ignore-scripts --prefix .github/workflows/assets/decktape
 
       # Quarto runs a post-render script from the project directory, so the
       # script is referenced relative to it and writes its assets there too.
       - name: Render the deck with the slides post-render script
         shell: bash
         run: |
+          export PATH="${PWD}/.github/workflows/assets/decktape/node_modules/.bin:${PATH}"
           yq eval '.project.post-render = ["../../.github/workflows/assets/slides-to-pdf.sh"]' -i tests/revealjs/_quarto.yml
           quarto render tests/revealjs
 

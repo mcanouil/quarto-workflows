@@ -610,7 +610,11 @@ jobs:
         shell: bash
         run: |
           if [ "${NEED_DECKTAPE}" = "true" ]; then
-            npm install -g decktape
+            DECKTAPE_DIR=".quarto-workflows/.github/workflows/assets/decktape"
+            npm ci --ignore-scripts --prefix "${DECKTAPE_DIR}"
+            # The path is absolute because the post-render script runs from the
+            # project directory.
+            export PATH="${PWD}/${DECKTAPE_DIR}/node_modules/.bin:${PATH}"
 
             # Add post-render script to _quarto.yml if not using docs/
             if [ "${PROJECT_DIR}" = "." ]; then

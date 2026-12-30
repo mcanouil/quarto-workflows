@@ -22,3 +22,16 @@ updates:
       github-actions:
         patterns:
           - "*"
+  - package-ecosystem: "npm"
+    directory: "/.github/workflows/assets/decktape"
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: "cron"
+      cronjob: "00 12 1 * *"
+    labels:
+      - "Type: Dependencies :arrow_up:"
+    groups:
+      decktape:
+        patterns:
+          - "*"
