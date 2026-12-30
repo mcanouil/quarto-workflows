@@ -125,7 +125,7 @@ The `notes-header` template can contain `{version}`, `{tag}`, `{date}` and `{rep
 #### Authentication
 
 A GitHub App is optional.
-Each job that writes resolves its own token through the [`token`](https://github.com/mcanouil/release-actions#token) action of `release-actions` and uses it for every `gh` call, and for the checkout it pushes from, so the version bump, the thumbnail update, and the release are attributed to whichever identity was resolved.
+Each job that writes resolves its own token through the [`token`](https://github.com/mcanouil/release-actions#token) action of `release-actions` and uses it for every `gh` call and every push, so the version bump, the thumbnail update, and the release are attributed to whichever identity was resolved.
 
 | Configuration                                        | Token                              | Identity              |
 | ---------------------------------------------------- | ---------------------------------- | --------------------- |
@@ -151,7 +151,16 @@ Scopes are declared per job rather than once for the workflow, so only the three
 
 The calling job still grants the union of these, since a called workflow can only narrow what it was given.
 
-The render job takes no App token at all, and drops the credentials the checkout left in `.git/config` before it restores dependencies and renders, since everything from that point runs code the released project controls.
+The GitHub App token of a job asks only for the `contents` and `pull-requests` permissions of its row, whatever else the App can do.
+The installation of the App therefore needs `contents: write` and `pull-requests: write`.
+No checkout keeps a token in `.git/config`.
+
+Two warnings can show up in a release that works:
+
+- With a `GH_TOKEN` secret or the default token, the token step says that its permission inputs only apply to a GitHub App.
+- When the checks of the version bump pull request take more than two minutes, `land` can say that its token cannot read them. It still waits for the merge.
+
+The render job takes no App token at all, and checks that `.git/config` holds no credentials before it restores dependencies and renders, since everything from that point runs code the released project controls.
 A project that resolves a private GitHub dependency from `renv.lock`, `pyproject.toml`, or `Project.toml` therefore has to carry its own credentials for it rather than borrow the release token.
 The template thumbnail a deck renders is handed to the `thumbnail` job as an artifact, which resolves its own token and opens the pull request.
 That job is allowed to fail: the tag, the release, and the deployment do not wait on it.
@@ -312,6 +321,7 @@ The resulting pull request carries the `Type: Dependencies :arrow_up:` label, wh
 | `quarto-version`   | `release` | Quarto version to install: `release`, `pre-release`, or a version number.                    |
 
 The token is resolved by the `token` action of `release-actions`, on the same terms as the Release workflow.
+The GitHub App token asks only for `contents: write` and `pull-requests: write`.
 
 #### Example
 

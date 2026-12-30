@@ -119,12 +119,13 @@ jobs:
           app-id: ${{ env.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           token: ${{ secrets.GH_TOKEN }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Checkout repository
-        # zizmor: ignore[artipacked] the land step pushes the version bump with the credentials of this checkout.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
 
       - name: Detect project type
         id: detect-project
@@ -797,15 +798,16 @@ jobs:
           app-id: ${{ env.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           token: ${{ secrets.GH_TOKEN }}
+          permission-contents: write
+          permission-pull-requests: write
 
       # The tip of the branch rather than the released commit: land opens the
       # pull request from a branch, and the thumbnail merges into whatever the
       # branch holds by now, the version bump included.
       - name: Checkout repository
-        # zizmor: ignore[artipacked] the land step pushes the thumbnail branch with the credentials of this checkout.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
           ref: ${{ github.ref_name }}
 
       - name: Download the template thumbnail
@@ -929,6 +931,7 @@ jobs:
           app-id: ${{ env.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
           token: ${{ secrets.GH_TOKEN }}
+          permission-contents: write
 
       # The same commit the deploy job rendered, and what the tag below points
       # at, so the render, the tag, and the release all describe one commit.
