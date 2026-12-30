@@ -133,7 +133,9 @@ Each job that writes resolves its own token through the [`token`](https://github
 | `GH_TOKEN` secret                                    | The personal access token supplied | The token's owner     |
 | Neither                                              | The default `GITHUB_TOKEN`         | `github-actions[bot]` |
 
-Secrets reach the workflow through `secrets: inherit`.
+The calling job passes `APP_KEY` and `GH_TOKEN` by name under `secrets:`.
+Both secrets are optional, so you can drop the line for one you don't use.
+`secrets: inherit` still works, but it hands the workflow every secret the caller can read.
 An App id supplied without `APP_KEY` emits a warning and falls back rather than failing, so a repository that inherits the `APP_ID` variable without the matching secret still releases.
 
 Scopes are declared per job rather than once for the workflow, so only the three jobs that write hold a token that can.
@@ -198,7 +200,9 @@ jobs:
       pull-requests: write
       pages: write
       id-token: write
-    secrets: inherit
+    secrets:
+      APP_KEY: ${{ secrets.APP_KEY }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
     with:
       gh-app-id: ${{ vars.APP_ID }}
       version: ${{ inputs.version }}
@@ -328,7 +332,9 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    secrets: inherit
+    secrets:
+      APP_KEY: ${{ secrets.APP_KEY }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
     with:
       gh-app-id: ${{ vars.APP_ID }}
       scan-directories: docs
