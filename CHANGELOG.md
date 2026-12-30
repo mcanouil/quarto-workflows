@@ -3,6 +3,7 @@
 ## Unreleased
 
 - feat: The release bumps the version in `.claude-plugin/plugin.json` when an extension repository has one, and the release render skips a `skills/` folder.
+- fix: The release render now handles a file name with a quote, and only a PNG file is committed as the template thumbnail. (#68)
 
 ## 2.12.1 (2026-12-01)
 

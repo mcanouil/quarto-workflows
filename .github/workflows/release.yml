@@ -382,12 +382,10 @@ jobs:
     # itself lives in publish-pages (no docs/) or deploy-pages (docs/) below.
     #
     # Read-only on contents, since everything past the checkout runs code the
-    # released project controls. `pages: write` is what configure-pages needs to
-    # stage the site for publish-pages. The one write this job used to make, the
+    # released project controls. The one write this job used to make, the
     # template thumbnail, is now the thumbnail job below.
     permissions:
       contents: read
-      pages: write
 
     env:
       QUARTOVERSION: ${{ inputs.quarto }}
@@ -511,7 +509,7 @@ jobs:
             EXCLUDES+=("skills/")
           fi
           for dir in test tests; do
-            if [ -d "${PROJECT_DIR}/${dir}" ] && find "${PROJECT_DIR}/${dir}" -name _quarto.yml -print -quit | grep -q .; then
+            if [ -d "${PROJECT_DIR}/${dir}" ] && [ -n "$(find "${PROJECT_DIR}/${dir}" -name _quarto.yml -print -quit)" ]; then
               EXCLUDES+=("${dir}/")
             fi
           done
@@ -562,12 +560,12 @@ jobs:
         run: |
           NEED_DECKTAPE=false
           if [ "${REPO_TYPE}" = "project" ]; then
-            if echo "${FORMATS}" | grep -q "revealjs"; then
+            if grep -q "revealjs" <<<"${FORMATS}"; then
               NEED_DECKTAPE=true
             fi
           else
             for fmt in ${FORMATS}; do
-              if echo "${fmt}" | grep -q "revealjs" && [ "${fmt}" != "revealjs" ]; then
+              if grep -q "revealjs" <<<"${fmt}" && [ "${fmt}" != "revealjs" ]; then
                 NEED_DECKTAPE=true
                 break
               fi
@@ -588,48 +586,7 @@ jobs:
           # the same project. Nothing between the two steps touches _quarto.yml.
           INPUT_FILES: ${{ steps.compute.outputs.input-files }}
         shell: bash
-        run: |
-          QUARTO_YML="${PROJECT_DIR}/_quarto.yml"
-          if [ ! -f "${PROJECT_DIR}/CHANGELOG.md" ]; then
-            echo "No CHANGELOG.md in ${PROJECT_DIR}, nothing to exclude."
-            exit 0
-          fi
-          if [ ! -f "${QUARTO_YML}" ]; then
-            echo "No ${QUARTO_YML}, nothing to exclude."
-            exit 0
-          fi
-
-          if yq eval '.project.render' "${QUARTO_YML}" | grep -q "null"; then
-            # No render targets: rebuild the default input set minus CHANGELOG.md.
-            # An exclusion-only list would render nothing, so we list includes explicitly.
-            mapfile -t INPUTS < <(printf '%s\n' "${INPUT_FILES}" | sed '/^$/d')
-            RENDER=()
-            for f in "${INPUTS[@]}"; do
-              rel=$(realpath --relative-to="${PROJECT_DIR}" "${f}")
-              if [ "${rel}" = "CHANGELOG.md" ]; then
-                continue
-              fi
-              RENDER+=("${rel}")
-            done
-            # Only write render targets when inputs were detected; an empty list
-            # would render nothing, so leave _quarto.yml untouched in that case.
-            if [ "${#RENDER[@]}" -gt 0 ]; then
-              yq eval '.project.render = []' -i "${QUARTO_YML}"
-              for rel in "${RENDER[@]}"; do
-                yq eval ".project.render += [\"${rel}\"]" -i "${QUARTO_YML}"
-              done
-            else
-              echo "No inputs were detected; leaving render targets unchanged."
-            fi
-          else
-            # Render targets already defined: append the exclusion if not present.
-            if ! yq eval '.project.render[] | select(. == "!CHANGELOG.md")' "${QUARTO_YML}" | grep -q "!CHANGELOG.md"; then
-              yq eval '.project.render += ["!CHANGELOG.md"]' -i "${QUARTO_YML}"
-            fi
-          fi
-
-          echo "Render targets after CHANGELOG.md exclusion:"
-          cat "${QUARTO_YML}"
+        run: .quarto-workflows/.github/workflows/assets/exclude-changelog.sh
 
       - name: Render Quarto Project
         id: render-quarto
@@ -658,11 +615,12 @@ jobs:
             # Add post-render script to _quarto.yml if not using docs/
             if [ "${PROJECT_DIR}" = "." ]; then
               SLIDES_SCRIPT=".quarto-workflows/.github/workflows/assets/slides-to-pdf.sh"
-              if yq eval '.project.post-render' _quarto.yml | grep -q "null"; then
-                yq eval ".project.post-render = [\"${SLIDES_SCRIPT}\"]" -i _quarto.yml
+              export SLIDES_SCRIPT
+              if grep -q "null" <<<"$(yq eval '.project.post-render' _quarto.yml)"; then
+                yq eval '.project.post-render = [strenv(SLIDES_SCRIPT)]' -i _quarto.yml
               else
-                if ! yq eval ".project.post-render[] | select(. == \"${SLIDES_SCRIPT}\")" _quarto.yml | grep -q "${SLIDES_SCRIPT}"; then
-                  yq eval ".project.post-render += [\"${SLIDES_SCRIPT}\"]" -i _quarto.yml
+                if ! grep -q "${SLIDES_SCRIPT}" <<<"$(yq eval '.project.post-render[] | select(. == strenv(SLIDES_SCRIPT))' _quarto.yml)"; then
+                  yq eval '.project.post-render += [strenv(SLIDES_SCRIPT)]' -i _quarto.yml
                 fi
               fi
             fi
@@ -738,10 +696,6 @@ jobs:
       # job below publishes docs/ from the release tag instead, and the render
       # above was only a check. Without one, the rendered output is staged here
       # and publish-pages deploys it.
-      - name: Configure GitHub Pages
-        if: ${{ env.HAS_DOCS != 'true' }}
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-
       - name: Upload pages artifact
         id: upload-artifact
         if: ${{ env.HAS_DOCS != 'true' }}
@@ -768,13 +722,17 @@ jobs:
           OUTPUT_DIRECTORY: ${{ steps.detect-project-dir.outputs.output_directory }}
         shell: bash
         run: |
-          if [ -f "${OUTPUT_DIRECTORY}/index.png" ]; then
-            mkdir -p .template-thumbnail
-            mv -f "${OUTPUT_DIRECTORY}/index.png" .template-thumbnail/template.png
+          rm -rf .template-thumbnail
+          IMAGE="${OUTPUT_DIRECTORY}/index.png"
+          # The project code wrote this file, so only a plain PNG file goes on.
+          if [ -f "${IMAGE}" ] && [ ! -L "${IMAGE}" ] &&
+            [ "$(head -c 8 "${IMAGE}" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ]; then
+            mkdir .template-thumbnail
+            mv "${IMAGE}" .template-thumbnail/template.png
             HAS_THUMBNAIL=true
           else
             HAS_THUMBNAIL=false
-            echo "No ${OUTPUT_DIRECTORY}/index.png; nothing to stage."
+            echo "No PNG file at ${IMAGE}; nothing to stage."
           fi
           echo "has_thumbnail=${HAS_THUMBNAIL}" >> "${GITHUB_OUTPUT}"
 
@@ -852,7 +810,21 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: template-thumbnail
-          path: .github
+          path: ${{ runner.temp }}/template-thumbnail
+
+      # The artefact comes from the job that ran project code, so nothing but
+      # the one expected file reaches the checkout.
+      - name: Copy the template thumbnail
+        env:
+          THUMBNAIL_DIR: ${{ runner.temp }}/template-thumbnail
+        shell: bash
+        run: |
+          IMAGE="${THUMBNAIL_DIR}/template.png"
+          if [ "$(find "${THUMBNAIL_DIR}" -mindepth 1)" != "${IMAGE}" ] || [ ! -f "${IMAGE}" ] || [ -L "${IMAGE}" ]; then
+            echo "::error::The thumbnail artefact must hold one regular file named template.png."
+            exit 1
+          fi
+          install -m 644 "${IMAGE}" .github/template.png
 
       # Not waited on: nothing after this job needs the merge. A thumbnail
       # identical to the committed one lands nothing.
@@ -907,6 +879,9 @@ jobs:
         uses: ./.quarto-workflows/.github/actions/wait-pages-artifact # zizmor: ignore[self-repository]
         with:
           name: ${{ needs.deploy.outputs.pages_artifact }}
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
       - name: Deploy to GitHub Pages
         id: deployment

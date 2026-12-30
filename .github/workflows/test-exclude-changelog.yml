@@ -1,0 +1,45 @@
+# @license MIT
+# @copyright 2026 Mickaël Canouil
+# @author Mickaël Canouil
+
+name: Test Exclude Changelog
+
+# The release render rewrites the render list of the project, so each path
+# through that rewrite is checked here against a fixture.
+on:
+  pull_request:
+    # A draft pull request skips the job below, and the default activity types
+    # fire nothing when one leaves draft, so the test would then wait for a
+    # further push.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/assets/exclude-changelog.sh"
+      - ".github/workflows/test-exclude-changelog.yml"
+      - "tests/exclude-changelog/**"
+      - "tests/formats/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exclude:
+    name: Exclude script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: ${{ github.event.pull_request.draft != true }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Run the exclusion against the fixture
+        shell: bash
+        run: tests/exclude-changelog/run.sh

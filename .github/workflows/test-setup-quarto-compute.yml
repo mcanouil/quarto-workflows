@@ -123,7 +123,7 @@ jobs:
             expect-julia: "false"
             expect-tinytex: "false"
             expect-formats: docx gfm html revealjs typst
-            expect-inputs: index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
+            expect-inputs: a"b.qmd index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
             verify: quarto --version
             render: "true"
           # A runner with step debug logging on exports RUNNER_DEBUG=1, which
@@ -138,7 +138,7 @@ jobs:
             expect-julia: "false"
             expect-tinytex: "false"
             expect-formats: docx gfm html revealjs typst
-            expect-inputs: index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
+            expect-inputs: a"b.qmd index.qmd slides.qmd sub/deep/deep.qmd sub/page.qmd
             verify: quarto --version
             render: "false"
 

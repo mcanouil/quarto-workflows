@@ -141,7 +141,7 @@ Scopes are declared per job rather than once for the workflow, so only the three
 | Job             | Permissions                                         | What it writes                                   |
 | --------------- | --------------------------------------------------- | ------------------------------------------------ |
 | `bump-version`  | `contents: write`, `pull-requests: write`           | The version bump branch and its pull request.    |
-| `deploy`        | `contents: read`, `pages: write`                    | Nothing; it renders, packages, and stages Pages. |
+| `deploy`        | `contents: read`                                    | Nothing; it renders, packages, and stages Pages. |
 | `thumbnail`     | `contents: write`, `pull-requests: write`           | `.github/template.png`, through a pull request.  |
 | `publish-pages` | `contents: read`, `pages: write`, `id-token: write` | The Pages deployment, where there is no `docs/`. |
 | `release`       | `contents: write`                                   | The tag and the GitHub release.                  |
