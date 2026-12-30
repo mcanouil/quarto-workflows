@@ -18,6 +18,7 @@ on:
       - ".github/workflows/test-setup-quarto-compute.yml"
       - ".github/workflows/assets/slides-to-pdf.sh"
       - "tests/**"
+      - "!tests/exclude-changelog/**"
   workflow_dispatch:
   schedule:
     - cron: "30 4 1 * *"
