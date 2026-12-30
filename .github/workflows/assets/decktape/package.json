@@ -1,0 +1,7 @@
+{
+  "name": "quarto-workflows-decktape",
+  "private": true,
+  "dependencies": {
+    "decktape": "3.17.0"
+  }
+}
