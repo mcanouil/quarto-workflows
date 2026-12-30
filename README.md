@@ -160,7 +160,7 @@ Two warnings can show up in a release that works:
 - With a `GH_TOKEN` secret or the default token, the token step says that its permission inputs only apply to a GitHub App.
 - When the checks of the version bump pull request take more than two minutes, `land` can say that its token cannot read them. It still waits for the merge.
 
-The render job takes no App token at all, and drops the credentials the checkout left in `.git/config` before it restores dependencies and renders, since everything from that point runs code the released project controls.
+The render job takes no App token at all, and checks that `.git/config` holds no credentials before it restores dependencies and renders, since everything from that point runs code the released project controls.
 A project that resolves a private GitHub dependency from `renv.lock`, `pyproject.toml`, or `Project.toml` therefore has to carry its own credentials for it rather than borrow the release token.
 The template thumbnail a deck renders is handed to the `thumbnail` job as an artifact, which resolves its own token and opens the pull request.
 That job is allowed to fail: the tag, the release, and the deployment do not wait on it.
